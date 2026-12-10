@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getContext, getMembers, homeFor, isDriverOnly, isTpaOnly, orgName, canViewDrivers, canChange, isInsurerOnly } from '@/lib/data';
 import { AssignDriverForm } from '@/components/DriverControls';
 import { today } from '@/lib/dates';
-import { vehicleDetail, ukDate } from '@/lib/vehicle-detail';
+import { vehicleDetail, ukDate, ukDateTime } from '@/lib/vehicle-detail';
 import { checkedId } from '@/lib/ids';
 import { PageHeader, LinkButton, Badge, Notice, Stats, periodStatus } from '@/components/ui';
 
@@ -30,7 +30,7 @@ export default async function VehicleDetail({ params }: { params: Promise<{ id: 
       <Stats compact items={[
         ['Cover status', current ? 'On cover' : 'Not on cover', current ? 'Cover started ' + ukDate(current.starts_on) : periods.length ? 'Last period ended ' + ukDate(periods[0].ends_on ?? periods[0].starts_on) : 'No cover recorded'],
         ['Policy', current ? policyRef(current.policy_id) : periods[0] ? policyRef(periods[0].policy_id) : '—', orgName(ctx, vehicle.fleet_id)],
-        ['Current driver', driver ? showName(driver) : 'Nobody assigned', driver ? 'Since ' + ukDate(driver.from) : 'No driver is assigned today'],
+        ['Current driver', driver ? showName(driver) : 'Nobody assigned', driver ? 'Since ' + (driver.fromAt ? ukDateTime(driver.fromAt) : ukDate(driver.from)) : 'No driver is assigned today'],
         ['Drivers on record', stints.length, stints.length === 1 ? '1 assignment' : stints.length + ' assignments']
       ]} />
       {canAssign && (
@@ -47,7 +47,7 @@ export default async function VehicleDetail({ params }: { params: Promise<{ id: 
           <tbody>{stints.map(s => (
             <tr key={s.id}>
               <td>{s.name && canViewDrivers(ctx) ? <Link prefetch={false} className="textbtn" href={'/drivers/' + s.user_id}><strong>{s.name}</strong></Link> : <strong>{showName(s)}</strong>}</td>
-              <td>{ukDate(s.from)}</td><td>{s.to ? ukDate(s.to) : 'Ongoing'}</td>
+              <td>{s.fromAt ? ukDateTime(s.fromAt) : ukDate(s.from)}</td><td>{s.to ? (s.toAt ? ukDateTime(s.toAt) : ukDate(s.to)) : 'Ongoing'}</td>
               <td><Badge warn={s.status !== 'current'}>{s.status === 'current' ? 'Current driver' : s.status === 'upcoming' ? 'Starts later' : 'Previous driver'}</Badge></td>
             </tr>
           ))}</tbody>

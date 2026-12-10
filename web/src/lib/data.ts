@@ -195,9 +195,9 @@ export async function getMonthPreview(month: string, policy?: string) {
 // ---- driver workspace
 export type DriverCoverRow = { assignment_id: string; vehicle_id: string; registration: string; make_model: string | null; assigned_from: string; assigned_to: string | null; cover_start: string | null; cover_end: string | null };
 export async function getMyCover() { return rpc<DriverCoverRow[]>('my_cover', {}); }
-export type Assignment = { id: string; user_id: string; vehicle_id: string; assigned_from: string; assigned_to: string | null; vehicle: { registration: string; make_model: string | null } | null };
+export type Assignment = { id: string; user_id: string; vehicle_id: string; assigned_from: string; assigned_to: string | null; started_at?: string | null; ended_at?: string | null; vehicle: { registration: string; make_model: string | null } | null };
 export async function getAssignments(fleet: string) {
-  return rest<Assignment[]>('/rest/v1/vehicle_assignments?select=id,user_id,vehicle_id,assigned_from,assigned_to,vehicle:vehicles(registration,make_model)&fleet_id=eq.' + checkedId(fleet) + '&order=assigned_from.desc&limit=200');
+  return rest<Assignment[]>('/rest/v1/vehicle_assignments?select=id,user_id,vehicle_id,assigned_from,assigned_to,started_at,ended_at,vehicle:vehicles(registration,make_model)&fleet_id=eq.' + checkedId(fleet) + '&order=assigned_from.desc&limit=200');
 }
 
 // ---- driver records

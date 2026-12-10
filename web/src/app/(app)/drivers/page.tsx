@@ -9,6 +9,7 @@ import { ProfileForm } from '@/components/DriverForms';
 import { Checklist, Documents, History, Permissions, LicenceCheckDriver } from '@/components/DriverFile';
 import { completeness, historyGaps } from '@/lib/drivers';
 import { today } from '@/lib/dates';
+import { ukDateTime } from '@/lib/vehicle-detail';
 import { rest } from '@/lib/rest';
 import { checkedId } from '@/lib/ids';
 import Planned from '../[module]/page';
@@ -163,7 +164,7 @@ async function Assignments({ ctx, org, fleets }: { ctx: NonNullable<Awaited<Retu
             {assignments.map(a => (
               <tr key={a.id}>
                 <td>{email(a.user_id)}</td><td><span className="registration">{a.vehicle?.registration ?? '—'}</span></td>
-                <td>{day(a.assigned_from)}</td><td>{a.assigned_to ? day(a.assigned_to) : <Badge>Current</Badge>}</td>
+                <td>{a.started_at ? ukDateTime(a.started_at) : day(a.assigned_from)}</td><td>{a.assigned_to ? (a.ended_at ? ukDateTime(a.ended_at) : day(a.assigned_to)) : <Badge>Current</Badge>}</td>
                 <td>{!a.assigned_to && <EndAssignmentButton id={a.id} label={`End assignment of ${a.vehicle?.registration ?? 'vehicle'} for ${email(a.user_id)}`} />}</td>
               </tr>
             ))}
