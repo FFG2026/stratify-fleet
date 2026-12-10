@@ -202,6 +202,7 @@ export async function assignDriver(form: FormData): Promise<ActionResult> {
     if (!found.length) return { ok: false, message: `${registration} is not a vehicle in this fleet.` };
     await rpc('assign_driver', { p_vehicle: found[0].id, p_user: user, p_from: from });
     revalidatePath('/drivers');
+    revalidatePath('/fleet/[id]', 'page');
     return done(`${registration} assigned. The driver can see it now.`);
   } catch (error) { return fail(error); }
 }
@@ -211,6 +212,7 @@ export async function endAssignment(form: FormData): Promise<ActionResult> {
   try {
     await rpc('end_assignment', { p_assignment: checkedId(form.get('assignment')), p_to: londonDate(new Date()) });
     revalidatePath('/drivers');
+    revalidatePath('/fleet/[id]', 'page');
     return done('Assignment ended today.');
   } catch (error) { return fail(error); }
 }

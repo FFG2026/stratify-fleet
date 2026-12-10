@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getContext, homeFor, isDriverOnly, isTpaOnly, orgName, canViewDrivers } from '@/lib/data';
+import { getContext, getMembers, homeFor, isDriverOnly, isTpaOnly, orgName, canViewDrivers, canChange, isInsurerOnly } from '@/lib/data';
+import { AssignDriverForm } from '@/components/DriverControls';
+import { today } from '@/lib/dates';
 import { vehicleDetail, ukDate } from '@/lib/vehicle-detail';
 import { checkedId } from '@/lib/ids';
 import { PageHeader, LinkButton, Badge, Notice, Stats, periodStatus } from '@/components/ui';
@@ -19,6 +21,9 @@ export default async function VehicleDetail({ params }: { params: Promise<{ id: 
   const policyRef = (policyId: string) => ctx.policies.find(p => p.id === policyId)?.reference ?? '';
   const driver = stints.find(s => s.status === 'current');
   const showName = (s: { name: string | null }) => s.name ?? 'Name not available to your role';
+  let assignable: { id: string; email: string }[] = [];
+  const canAssign = canChange(ctx) && !isInsurerOnly(ctx);
+  if (canAssign) { try { assignable = (await getMembers(vehicle.fleet_id)).filter(m => m.role === 'driver' && m.active && !m.pending && m.user_id).map(m => ({ id: m.user_id as string, email: m.email })); } catch { /* the form shows the empty state */ } }
   return (
     <>
       <PageHeader title={vehicle.registration} subtitle={(vehicle.make_model || 'Vehicle') + ' · ' + orgName(ctx, vehicle.fleet_id)} actions={<LinkButton href="/fleet">← Vehicle register</LinkButton>} />
@@ -28,6 +33,13 @@ export default async function VehicleDetail({ params }: { params: Promise<{ id: 
         ['Current driver', driver ? showName(driver) : 'Nobody assigned', driver ? 'Since ' + ukDate(driver.from) : 'No driver is assigned today'],
         ['Drivers on record', stints.length, stints.length === 1 ? '1 assignment' : stints.length + ' assignments']
       ]} />
+      {canAssign && (
+        <section className="panel"><div className="panel-body">
+          <div className="cardhead"><h2>Assign a driver</h2></div>
+          <AssignDriverForm org={vehicle.fleet_id} drivers={assignable} today={today()} fixedRegistration={vehicle.registration} />
+          {!assignable.length && <p className="form-note">No active drivers yet. Add one on the Users page with the Driver role.</p>}
+        </div></section>
+      )}
       <section className="panel">
         <div className="panel-header"><h2>Driver history</h2><span className="muted">Who has driven this vehicle, newest first</span></div>
         <div className="table-scroll"><table>

@@ -9,6 +9,8 @@ import { ProfileForm } from '@/components/DriverForms';
 import { Checklist, Documents, History, Permissions, LicenceCheckDriver } from '@/components/DriverFile';
 import { completeness, historyGaps } from '@/lib/drivers';
 import { today } from '@/lib/dates';
+import { rest } from '@/lib/rest';
+import { checkedId } from '@/lib/ids';
 import Planned from '../[module]/page';
 import { demoDriverList } from '@/lib/demo-drivers';
 
@@ -135,11 +137,12 @@ async function Directory({ ctx, sp }: { ctx: NonNullable<Awaited<ReturnType<type
 async function Assignments({ ctx, org, fleets }: { ctx: NonNullable<Awaited<ReturnType<typeof getContext>>>; org?: string; fleets: { id: string; name: string }[] }) {
   const current = fleets.find(o => o.id === org) ?? fleets[0];
   if (!current) return <Notice>No fleets are available to manage.</Notice>;
-  let drivers: { id: string; email: string }[] = [], assignments: Assignment[] = [], error = '';
+  let drivers: { id: string; email: string }[] = [], assignments: Assignment[] = [], vehicles: string[] = [], error = '';
   try {
     const members = await getMembers(current.id);
     drivers = members.filter(m => m.role === 'driver' && m.active && !m.pending && m.user_id).map(m => ({ id: m.user_id as string, email: m.email }));
     assignments = await getAssignments(current.id);
+    vehicles = (await rest<{ registration: string }[]>('/rest/v1/vehicles?select=registration&fleet_id=eq.' + checkedId(current.id) + '&order=registration.asc&limit=1000')).map(v => v.registration);
   } catch (e) { error = e instanceof Error ? e.message : 'Unable to load drivers.'; }
   const email = (id: string) => drivers.find(d => d.id === id)?.email ?? 'Former driver';
   void ctx;
@@ -149,7 +152,7 @@ async function Assignments({ ctx, org, fleets }: { ctx: NonNullable<Awaited<Retu
       {error && <Notice alert>{error}</Notice>}
       <section className="panel"><div className="panel-body">
         <div className="cardhead"><h2>Assign a driver to a vehicle</h2></div>
-        <AssignDriverForm org={current.id} drivers={drivers} today={today()} />
+        <AssignDriverForm org={current.id} drivers={drivers} today={today()} vehicles={vehicles} />
         {!drivers.length && <p className="form-note">No active drivers yet. Add one on the Users page with the Driver role.</p>}
       </div></section>
       <section className="panel">
