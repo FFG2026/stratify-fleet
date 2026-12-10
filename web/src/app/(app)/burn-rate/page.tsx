@@ -40,7 +40,7 @@ export default async function BurnRate({ searchParams }: { searchParams: Promise
           <tbody>{rows.map(r => {
             const band = burnBand(r.burn_rate_pct);
             return (
-              <tr key={r.policy_id}><td>{r.fleet_name}</td><td>{r.policy_number}<div className="subtext">since {shortDate(r.period_from)}</div></td><td>{r.vehicles}</td>
+              <tr key={r.policy_id}><td><Link href={`/burn-rate/${r.policy_id}${insurers.length > 1 ? '?insurer=' + insurerId : ''}`}>{r.fleet_name}</Link></td><td>{r.policy_number}<div className="subtext">since {shortDate(r.period_from)}</div></td><td>{r.vehicles}</td>
                 <td>{r.monthly_price === null ? '—' : gbp(r.monthly_price) + ' a month'}{r.daily_rate !== null && <div className="subtext">{gbp(r.daily_rate)} a day</div>}</td>
                 <td>{gbp(r.earned_net)}</td><td>{r.claims}</td><td>{gbp(r.paid)}</td><td>{gbp(r.reserve)}</td><td><strong>{gbp(r.incurred)}</strong></td>
                 <td><strong>{r.burn_rate_pct === null ? '—' : Number(r.burn_rate_pct).toFixed(1) + '%'}</strong> <Badge warn={band === 'watch' || band === 'high'}>{bandLabel[band]}</Badge></td></tr>

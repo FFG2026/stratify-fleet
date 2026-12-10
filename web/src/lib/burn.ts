@@ -3,6 +3,8 @@ export type BurnRow = {
   policy_id: string; policy_number: string; fleet_id: string; fleet_name: string; period_from: string; vehicles: number;
   daily_rate: number | null; monthly_price: number | null; earned_net: number; claims: number; paid: number; reserve: number; incurred: number; burn_rate_pct: number | null;
 };
+export type BurnMonth = { month_start: string; earned_net: number };
+export type BurnClaim = { claim_id: string; reference: string; incident_at: string; registration: string; driver_name: string | null; status: string; counted: boolean; paid: number; reserve: number };
 export type PriceRow = { policy_id: string; policy_number: string; daily_rate: number; monthly_price: number; effective_from: string };
 export const monthlyFromDaily = (daily: number) => Math.round((daily * 365 / 12) * 100) / 100;
 // Guide bands only, to make the table easy to scan: not an underwriting rule.
