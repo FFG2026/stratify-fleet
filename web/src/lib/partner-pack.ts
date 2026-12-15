@@ -35,7 +35,8 @@ export const areas: Area[] = [
       { name: 'Authorisations and overrides', detail: 'Referred vehicles wait for the insurer to approve, query or decline, with the rules broken shown. Authorising outside the rulebook needs a reason, and who decided, why and when is kept in a record that cannot be edited.', status: 'built', href: '/referrals' },
       { name: 'Quote and bind for a new fleet', detail: 'Proposal form, vehicle schedule, claims experience, underwriting questions, quote, and bind to a live policy.', status: 'todo' },
       { name: 'Rating engine', detail: 'Price by vehicle type, use, area and driver, within the underwriting limits the insurer delegates.', status: 'todo' },
-      { name: 'Book and loss MI', detail: 'Vehicles on cover, earned premium, claims per vehicle-year, late cover, licence checks overdue.', status: 'built', href: '/insurer' }
+      { name: 'Book and loss MI', detail: 'Vehicles on cover, earned premium, claims per vehicle-year, late cover, licence checks overdue.', status: 'built', href: '/insurer' },
+      { name: 'Insurer control centre', detail: 'One home screen of exceptions and performance: written and earned premium, loss ratio with the calculation shown, deteriorating fleets, vehicles awaiting authorisation, renewals and month-end reports not yet locked.', status: 'built', href: '/control-centre' }
     ]
   },
   {
@@ -70,6 +71,7 @@ export const areas: Area[] = [
       { name: 'Third-party administrators', detail: 'Route claims to TPAs. The insurer keeps the final decision.', status: 'built', href: '/tpas' },
       { name: 'Repair shops', detail: 'Instruct approved repairers and track repair progress.', status: 'built', href: '/repairers' },
       { name: 'Claim costs', detail: 'Paid and reserve recorded by the insurer.', status: 'built', href: '/burn-rate' },
+      { name: 'Claims oversight', detail: 'Incident-to-notification time, open claims by age, status, customer and cause, reserve changes, large-loss alerts, repeat incidents by vehicle and driver, and who owns each next step (customer, TPA or insurer).', status: 'built', href: '/control-centre' },
       { name: 'CUE records', detail: 'CUE-ready records prepared and queued from each claim. Not sent automatically.', status: 'partial', href: '/integrations' }
     ]
   },
