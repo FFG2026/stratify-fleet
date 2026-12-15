@@ -11,6 +11,7 @@ import { insurerOutcomes, outcomeLabel } from '@/lib/claims';
 import type { SavedReply } from '@/lib/claims-data';
 import { itemKinds, itemKindLabel, itemTitle, itemState, type RequestItem } from '@/lib/claim-items';
 import { cueNotConnected, cueStatusLabel, type CueSubmission } from '@/lib/cue';
+import { linkClaimToHire } from '@/app/(app)/crm/hire-actions';
 
 const note = (r: { ok: boolean; message: string } | null) => <div role="status" aria-live="polite" className={'form-note' + (r && !r.ok ? ' form-error' : '')}>{r?.message}</div>;
 const photoAccept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf';
@@ -47,8 +48,10 @@ export type ClaimDefaults = {
   id: string; registration: string; date: string; time: string; location: string; description: string; injured: boolean; injury: string;
   police: boolean | null; policeRef: string; driveable: boolean | null; thirdParty: boolean | null;
 };
-export function ClaimForm({ mode, vehicles, drivers, fleets, defaults }: {
+export function ClaimForm({ mode, vehicles, drivers, fleets, defaults, prefill }: {
   mode: 'report' | 'log' | 'edit'; vehicles: string[]; drivers: { id: string; name: string }[]; fleets: { id: string; name: string }[]; defaults?: ClaimDefaults;
+  // Set when the claim is reported from a vehicle hire: the claim is linked to that hire once saved.
+  prefill?: { hire: string; registration: string; driverName: string };
 }) {
   const router = useRouter();
   const [injured, setInjured] = useState(defaults ? (defaults.injured ? 'yes' : 'no') : '');
@@ -81,6 +84,10 @@ export function ClaimForm({ mode, vehicles, drivers, fleets, defaults }: {
       const result = await reportClaim(data);
       if (!result.ok || !result.id) { setMessage(result); return; }
       let problems: string[] = [];
+      if (prefill) {
+        const linked = await linkClaimToHire(prefill.hire, result.id);
+        if (!linked.ok) { setMessage({ ok: false, message: `The claim was saved, but it could not be linked to the hire: ${linked.message} Open the claim from the Claims list and link it from the hire page using its reference.` }); return; }
+      }
       if (files.length) problems = await sendFiles(result.id, files, null, text => setMessage({ ok: true, message: text }));
       router.push('/claims/' + result.id + (problems.length ? '?upload=failed' : ''));
     } finally { setBusy(false); }
@@ -95,10 +102,10 @@ export function ClaimForm({ mode, vehicles, drivers, fleets, defaults }: {
         </fieldset>
       )}
       <fieldset className="group"><legend>The vehicle and driver</legend>
-        <label>Vehicle registration<input name="registration" required maxLength={12} defaultValue={defaults?.registration ?? ''} list="claim-vehicles" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="For example AB12 CDE" /></label>
+        <label>Vehicle registration<input name="registration" required maxLength={12} defaultValue={defaults?.registration ?? prefill?.registration ?? ''} list="claim-vehicles" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="For example AB12 CDE" /></label>
         {vehicles.length > 0 && <datalist id="claim-vehicles">{vehicles.map(v => <option key={v} value={v} />)}</datalist>}
         {(mode === 'report' || mode === 'log') && drivers.length > 0 && <label>Driver<select name="driver" defaultValue=""><option value="">Not listed / not sure</option>{drivers.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
-        {(mode === 'report' || mode === 'log') && (drivers.length > 0 || mode === 'log') && <label>Driver name, if not listed<input name="driverName" maxLength={120} autoComplete="off" /></label>}
+        {(mode === 'report' || mode === 'log') && (drivers.length > 0 || mode === 'log' || !!prefill) && <label>Driver name, if not listed<input name="driverName" maxLength={120} autoComplete="off" defaultValue={prefill?.driverName ?? ''} /></label>}
       </fieldset>
       <fieldset className="group"><legend>What happened</legend>
         <div className="two">
