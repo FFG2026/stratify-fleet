@@ -83,7 +83,8 @@ export const areas: Area[] = [
       { name: 'Licence checks', detail: 'DVLA check codes captured and results recorded. Automatic DVLA checks still to add.', status: 'partial', href: '/drivers' },
       { name: 'National driver database', detail: 'Opt-in history insurers can search, every search audited. Needs legal review before real use.', status: 'built', href: '/drivers/national' },
       { name: 'Telematics', detail: 'Trips, events, driving score and crash alerts, loaded by file. No live tracker feed yet.', status: 'partial', href: '/telematics' },
-      { name: 'Fleet CRM and maintenance', detail: 'MOT, tax, service, mileage, bookings, contacts, documents. Gives fleets a reason to log in daily.', status: 'built', href: '/crm' }
+      { name: 'Fleet CRM and maintenance', detail: 'MOT, tax, service, mileage, bookings, contacts, documents. Gives fleets a reason to log in daily.', status: 'built', href: '/crm' },
+      { name: 'Vehicle hire', detail: 'For fleets that hire vehicles out: hire customers, bookings with no double-booking, check-out and check-in reports with guided photos, fuel, mileage and an on-screen signature, damage recharges and deposits. A vehicle only goes out when it is on cover, and an accident on a hire becomes a linked claim.', status: 'built', href: '/crm' }
     ]
   },
   {

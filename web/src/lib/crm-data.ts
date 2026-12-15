@@ -6,7 +6,7 @@ import { demoPeriods, demoPolicies, demoOrgs } from '@/lib/demo';
 import { safeSearch, pageOffset, profileReminders, isOpen, vehicleAvailability, bookingStages, overdueBack, type CrmVehicle, type VehicleProfile, type Contact, type Task, type CrmDocument, type CrmEvent, type DueItem } from './crm';
 import type { Context, Page } from './types';
 
-export type CrmParams={fleet?:string;q?:string;offset?:string;status?:string;category?:string;due?:string;vehicle?:string;view?:string;policy?:string;stage?:string;back?:string;approval?:string};
+export type CrmParams={fleet?:string;q?:string;offset?:string;status?:string;category?:string;due?:string;vehicle?:string;view?:string;policy?:string;stage?:string;back?:string;approval?:string;hire_status?:string;hire_view?:string};
 const day=(n:number)=>new Date(Date.parse(today()+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 export function demoCrm(){
  const date=today(),base=Date.parse(date+'T12:00:00Z'),day=(n:number)=>new Date(base+n*86400000).toISOString().slice(0,10);
