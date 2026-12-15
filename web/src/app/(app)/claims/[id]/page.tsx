@@ -1,4 +1,6 @@
 import { ClaimCostForm } from '@/components/ClaimCostForm';
+import { ClaimDetailsForm } from '@/components/ClaimDetailsForm';
+import { causeLabel } from '@/lib/claims-bordereau';
 import { rest } from '@/lib/rest';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -57,7 +59,8 @@ export default async function ClaimPage({ params, searchParams }: { params: Prom
   const replies = side === 'insurer' ? await getSavedReplies(c.insurer_id) : [];
   const duplicates = side === 'insurer' && c.submitted_at ? await getPossibleDuplicates(c.id) : [];
   // Third-party administrators: only the insurer and the TPA the claim is routed to can read this (row-level security).
-  const cost = side === 'insurer' && c.submitted_at ? (await rest<{ paid: number; reserve: number; recorded_at: string }[]>('/rest/v1/claim_costs?select=paid,reserve,recorded_at&claim_id=eq.' + checkedId(c.id) + '&order=recorded_at.desc&limit=1').catch(() => []))[0] ?? null : null;
+  const cost = side === 'insurer' && c.submitted_at ? (await rest<{ paid: number; reserve: number; recoveries: number; salvage: number; excess: number; recorded_at: string }[]>('/rest/v1/claim_costs?select=paid,reserve,recoveries,salvage,excess,recorded_at&claim_id=eq.' + checkedId(c.id) + '&order=recorded_at.desc&limit=1').catch(() => []))[0] ?? null : null;
+  const coding = side === 'insurer' && c.submitted_at ? (await rest<{ cause: string | null; liability: string | null }[]>('/rest/v1/claim_details?select=cause,liability&claim_id=eq.' + checkedId(c.id)).catch(() => []))[0] ?? null : null;
   const tpa = (side === 'insurer' || side === 'tpa') && c.submitted_at ? await getClaimTpa(c.id) : null;
   const repairData = side === 'insurer' || side === 'fleet' || side === 'tpa' ? await getRepair(c.id) : null;
   const repairChoices = side === 'insurer' && c.submitted_at && open ? (await listRepairers(c.insurer_id)).filter(r => r.active) : [];
@@ -156,7 +159,14 @@ export default async function ClaimPage({ params, searchParams }: { params: Prom
       {side === 'insurer' && c.submitted_at && (
         <section className="panel"><div className="panel-body">
           <div className="cardhead"><h2>Claim cost</h2><Badge>{cost ? `£${(Number(cost.paid) + Number(cost.reserve)).toLocaleString('en-GB', { minimumFractionDigits: 2 })} incurred` : 'Not recorded'}</Badge></div>
-          <ClaimCostForm id={c.id} paid={Number(cost?.paid ?? 0)} reserve={Number(cost?.reserve ?? 0)} />
+          <ClaimCostForm id={c.id} paid={Number(cost?.paid ?? 0)} reserve={Number(cost?.reserve ?? 0)} recoveries={Number(cost?.recoveries ?? 0)} salvage={Number(cost?.salvage ?? 0)} excess={Number(cost?.excess ?? 0)} />
+        </div></section>
+      )}
+
+      {side === 'insurer' && c.submitted_at && (
+        <section className="panel"><div className="panel-body">
+          <div className="cardhead"><h2>Cause and liability</h2><Badge warn={!coding?.cause}>{coding?.cause ? causeLabel(coding.cause) : 'Not coded'}</Badge></div>
+          <ClaimDetailsForm id={c.id} cause={coding?.cause ?? null} liability={coding?.liability ?? null} />
         </div></section>
       )}
 

@@ -28,7 +28,8 @@ export function normaliseRegistration(value: unknown): string {
 export function csv(rows: unknown[][]): string {
   return rows.map(row => row.map(value => {
     let text = String(value ?? '');
-    if (/^[\s]*[=+@-]/.test(text)) text = "'" + text; // stops spreadsheet formula injection
+    // stops spreadsheet formula injection; real numbers (such as a negative movement) are left as numbers
+    if (!(typeof value === 'number' && Number.isFinite(value)) && /^[\s]*[=+@-]/.test(text)) text = "'" + text;
     return '"' + text.replaceAll('"', '""') + '"';
   }).join(',')).join('\r\n');
 }

@@ -24,6 +24,7 @@ export default async function BurnRate({ searchParams }: { searchParams: Promise
     <>
       {header}
       {insurers.length > 1 && <div className="filters"><ParamSelect name="insurer" label="Insurer" value={insurerId ?? ''} options={insurers.map(i => ({ value: i.id, label: i.name }))} /></div>}
+      {rows.length > 0 && <div className="filters"><Link className="button" prefetch={false} href={`/burn-rate/csv${insurerId ? '?insurer=' + insurerId : ''}`}>Download CSV</Link></div>}
       {error && <Notice alert>{error}</Notice>}
       <Notice>Burn rate = claims incurred (paid plus reserve) ÷ net premium earned (before IPT) × 100, for {orgName(ctx, insurerId)}. Premium is earned from the later of the policy start and 12 months ago, up to today. Claims counted are those submitted to the insurer with an incident in that period. Record each claim&rsquo;s paid and reserve figures on the claim page. The customer never sees claim costs.</Notice>
       {rows.length > 0 && (
