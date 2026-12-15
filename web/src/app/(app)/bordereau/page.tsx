@@ -28,7 +28,7 @@ export default async function Bordereau({ searchParams }: { searchParams: Promis
   const missing = rows.filter(r => !r.terms_set).length;
   return (
     <>
-      <PageHeader crumb="FINANCE" title="Bordereau" subtitle="Premium and remuneration by policy for the month." actions={<PrintButton />} />
+      <PageHeader crumb="FINANCE" title="Premium bordereau" subtitle="Premium and remuneration by policy for the month." actions={<PrintButton />} />
       {insurers.length > 1 && <div className="filters"><ParamSelect name="insurer" label="Insurer" value={insurerId ?? ''} options={insurers.map(i => ({ value: i.id, label: i.name }))} /></div>}
       <div className="filters"><MonthPicker value={month} />
         {rows.length > 0 && <Link className="button" prefetch={false} href={`/bordereau/csv?month=${month}${insurerId ? '&insurer=' + insurerId : ''}`}>Download CSV</Link>}</div>

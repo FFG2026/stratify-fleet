@@ -6,7 +6,7 @@ import { getEnv } from '@/lib/env';
 import { ApplyBranding } from '@/components/ApplyBranding';
 import { adminRoles, mfaRequiredForAdmins } from '@/lib/mfa';
 import { Suspense } from 'react';
-import { getContext, canViewDrivers, canManageUsers, canCreateCustomers, canViewRates, canViewAudit, rolesOf, isPlatform, isInsurerSide, isInsurerOnly, isDriverOnly, isTpaOnly, isRepairerOnly, canManageTpas, orgName } from '@/lib/data';
+import { getContext, canViewDrivers, canManageUsers, canCreateCustomers, canViewRates, canViewClaimsBordereau, canViewAudit, rolesOf, isPlatform, isInsurerSide, isInsurerOnly, isDriverOnly, isTpaOnly, isRepairerOnly, canManageTpas, orgName } from '@/lib/data';
 import { Sidebar, type NavItem } from '@/components/Shell';
 import { PolicySwitcher } from '@/components/ParamSelect';
 import { Badge } from '@/components/ui';
@@ -20,7 +20,7 @@ import { NotificationToasts } from '@/components/NotificationToasts';
 
 export const dynamic = 'force-dynamic';
 
-const nav: (NavItem & { audit?: boolean; rates?: boolean; customers?: boolean; fleet?: boolean; admin?: boolean; platform?: boolean; insurer?: boolean; staff?: boolean; telematics?: boolean; tpa?: boolean })[] = [
+const nav: (NavItem & { audit?: boolean; rates?: boolean; customers?: boolean; fleet?: boolean; admin?: boolean; platform?: boolean; insurer?: boolean; staff?: boolean; telematics?: boolean; tpa?: boolean; claimsBdx?: boolean })[] = [
   { href: '/overview', label: 'Platform overview', icon: '◈', platform: true },
   { href: '/insurer', label: 'Insurer dashboard', icon: '▦', insurer: true },
   { href: '/customer', label: 'Fleet dashboard', icon: '⌂', fleet: true },
@@ -31,7 +31,8 @@ const nav: (NavItem & { audit?: boolean; rates?: boolean; customers?: boolean; f
   { href: '/drivers', label: 'Drivers & licences', icon: '⚑', staff: true, group: 'Fleet & drivers' },
   { href: '/telematics', label: 'Telematics', icon: '◍', telematics: true, group: 'Fleet & drivers' },
   { href: '/organisations', label: 'Customers', icon: '▧', customers: true, group: 'Fleet & drivers' },
-  { href: '/bordereau', label: 'Bordereau', icon: '▤', rates: true, group: 'Finance' },
+  { href: '/bordereau', label: 'Premium bordereau', icon: '▤', rates: true, group: 'Finance' },
+  { href: '/claims-bordereau', label: 'Claims bordereau', icon: '▥', claimsBdx: true, group: 'Finance' },
   { href: '/burn-rate', label: 'Burn rate', icon: '%', rates: true, group: 'Finance' },
   { href: '/rates', label: 'Rates & terms', icon: '£', rates: true, group: 'Finance' },
   { href: '/branding', label: 'Branding', icon: '◐', platform: true, group: 'Admin' },
@@ -74,7 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const staffNav: NavItem[] = claimsOn ? [{ href: '/claims', label: 'Claims / FNOL', icon: '⚑' }] : [];
   const repairBadge = repairerOnly ? (await myRepairs()).filter(j => j.repair_status === 'with_repairer' || j.repair_status === 'approved').length : 0;
   const tpaNav: NavItem[] = repairerOnly ? [{ href: '/repairs', label: 'Repairs', icon: '⚒', badge: repairBadge }] : [{ href: '/claims', label: 'Claims', icon: '⚑' }];
-  const items = (tpaOnly ? tpaNav : driver ? driverNav : [...nav.filter(i => (!i.staff || ctx.demo || canViewDrivers(ctx)) && (!i.fleet || !isInsurerOnly(ctx)) && (!i.customers || canCreateCustomers(ctx)) && (!i.rates || canViewRates(ctx)) && (!i.audit || canViewAudit(ctx)) && (!i.admin || canManageUsers(ctx)) && (!i.tpa || canManageTpas(ctx)) && (!i.platform || isPlatform(ctx)) && (i.href !== '/branding' || !ctx.demo) && (!i.insurer || isInsurerSide(ctx)) && (!i.telematics || !!telematicsView(ctx))), ...staffNav]).map(i => (i.href === '/claims' ? { ...i, badge: unread } : i.href === '/referrals' ? { ...i, badge: referralBadge } : i));
+  const items = (tpaOnly ? tpaNav : driver ? driverNav : [...nav.filter(i => (!i.staff || ctx.demo || canViewDrivers(ctx)) && (!i.fleet || !isInsurerOnly(ctx)) && (!i.customers || canCreateCustomers(ctx)) && (!i.rates || canViewRates(ctx)) && (!i.claimsBdx || canViewClaimsBordereau(ctx)) && (!i.audit || canViewAudit(ctx)) && (!i.admin || canManageUsers(ctx)) && (!i.tpa || canManageTpas(ctx)) && (!i.platform || isPlatform(ctx)) && (i.href !== '/branding' || !ctx.demo) && (!i.insurer || isInsurerSide(ctx)) && (!i.telematics || !!telematicsView(ctx))), ...staffNav]).map(i => (i.href === '/claims' ? { ...i, badge: unread } : i.href === '/referrals' ? { ...i, badge: referralBadge } : i));
   if (!driver && !tpaOnly && canReadCrm(ctx)) items.push({ href: '/crm', label: 'Fleet CRM', icon: '▣', group: 'Fleet & drivers' });
   const initials = (ctx.user.email || 'S').slice(0, 2).toUpperCase();
   return (

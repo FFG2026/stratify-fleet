@@ -17,6 +17,7 @@ import { memberEmail } from '@/lib/members';
 import { isTpaRecommendation } from '@/lib/tpa';
 import { emailAccess } from '@/lib/notify-email';
 import type { ActionResult } from '@/components/useAction';
+import { isCause, isLiability } from '@/lib/claims-bordereau';
 
 export type ClaimResult = ActionResult & { id?: string };
 const done = (message: string, id?: string): ClaimResult => ({ ok: true, message, id });
@@ -457,8 +458,22 @@ export async function setClaimCost(form: FormData): Promise<ClaimResult> {
     if (claimSide(ctx) !== 'insurer') return { ok: false, message: 'Only insurer claims staff can record claim costs.' };
     const id = checkedId(form.get('id'));
     const amount = (key: string, label: string) => { const raw = String(form.get(key) ?? '').replace(/[£,\s]/g, ''); const n = Number(raw === '' ? 0 : raw); if (!Number.isFinite(n) || n < 0 || n > 100000000) throw Object.assign(new Error(`Enter ${label} as an amount of 0 or more.`), { status: 400 }); return n; };
-    await rpc('set_claim_cost', { p_claim: id, p_paid: amount('paid', 'the amount paid'), p_reserve: amount('reserve', 'the reserve'), p_note: str(form, 'note', 500) || null });
-    revalidatePath('/burn-rate'); revalidatePath(`/claims/${id}`);
-    return done('Claim cost saved. Burn rate has been updated.', id);
+    await rpc('set_claim_cost', { p_claim: id, p_paid: amount('paid', 'the amount paid'), p_reserve: amount('reserve', 'the reserve'), p_note: str(form, 'note', 500) || null,
+      p_recoveries: amount('recoveries', 'recoveries'), p_salvage: amount('salvage', 'salvage'), p_excess: amount('excess', 'the excess') });
+    revalidatePath('/burn-rate'); revalidatePath('/claims-bordereau'); revalidatePath(`/claims/${id}`);
+    return done('Claim cost saved. Burn rate and the claims bordereau have been updated.', id);
+  } catch (error) { return fail(error); }
+}
+
+export async function setClaimDetails(form: FormData): Promise<ClaimResult> {
+  try {
+    const ctx = await requireContext(); if (ctx.demo) return demoStop;
+    if (claimSide(ctx) !== 'insurer') return { ok: false, message: 'Only insurer claims staff can code a claim.' };
+    const id = checkedId(form.get('id')), cause = form.get('cause') || null, liability = form.get('liability') || null;
+    if (cause !== null && !isCause(cause)) throw Object.assign(new Error('Choose a cause of loss from the list.'), { status: 400 });
+    if (liability !== null && !isLiability(liability)) throw Object.assign(new Error('Choose a liability from the list.'), { status: 400 });
+    await rpc('set_claim_details', { p_claim: id, p_cause: cause, p_liability: liability });
+    revalidatePath('/claims-bordereau'); revalidatePath(`/claims/${id}`);
+    return done('Cause of loss and liability saved.', id);
   } catch (error) { return fail(error); }
 }
