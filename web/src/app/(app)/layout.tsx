@@ -35,6 +35,7 @@ const nav: (NavItem & { audit?: boolean; rates?: boolean; customers?: boolean; f
   { href: '/claims-bordereau', label: 'Claims bordereau', icon: '▥', claimsBdx: true, group: 'Finance' },
   { href: '/burn-rate', label: 'Burn rate', icon: '%', rates: true, group: 'Finance' },
   { href: '/rates', label: 'Rates & terms', icon: '£', rates: true, group: 'Finance' },
+  { href: '/partner-pack', label: 'MGA partner pack', icon: '★', platform: true, group: 'Admin' },
   { href: '/branding', label: 'Branding', icon: '◐', platform: true, group: 'Admin' },
   { href: '/audit', label: 'Audit log', icon: '☰', audit: true, group: 'Admin' },
   { href: '/integrations', label: 'MID / MIB status', icon: '⇄', audit: true, group: 'Admin' },

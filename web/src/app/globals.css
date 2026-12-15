@@ -272,3 +272,18 @@ a.registration{color:var(--accent);text-decoration:underline;text-underline-offs
 
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:10px 0 16px}.photo{margin:0}.photo img{width:100%;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eef0ed;display:block}.photo figcaption{margin-top:6px;font-size:11px;overflow-wrap:anywhere}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}.facts dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}.facts dd{margin:4px 0 0}
+
+/* MGA partner pack */
+.pack-journey{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.pack-journey a{display:grid;gap:4px;padding:14px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;height:100%}
+.pack-journey a:hover{border-color:#7eac78}
+.pack-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eaf0e1;color:var(--accent);font-weight:700;font-size:12px}
+.pack-table td{vertical-align:top}.pack-detail{white-space:normal;min-width:260px;max-width:520px}
+.pack-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.pack-built{background:#e3efdf;color:#1f5a3a;border-color:#c7dfc0}
+.pack-setup{background:#eef3ec;color:#2f5f46;border-color:#d3e3cf}
+.pack-partial,.pack-progress{background:#fbf1dc;color:#7a5410;border-color:#efdcb2}
+.pack-todo{background:#f6e7e3;color:#8a3a2a;border-color:#ebcdc5}
+.pack-grid{align-items:start}
+.pack-list{margin:0;display:grid;gap:12px}.pack-list dt{font-weight:700}.pack-list dd{margin:2px 0 0;color:var(--muted)}
+@media print{.pack-journey{grid-template-columns:repeat(3,1fr)}}
