@@ -27,6 +27,7 @@ const nav: (NavItem & { audit?: boolean; rates?: boolean; customers?: boolean; f
   { href: '/fleet', label: 'Vehicle register', icon: '▤' },
   { href: '/changes', label: 'Manage cover', icon: '⇄', fleet: true },
   { href: '/referrals', label: 'Authorisations', icon: '✓' },
+  { href: '/authority', label: 'Authority rulebook', icon: '§', rates: true },
   { href: '/reconciliation', label: 'Reconciliation', icon: '▥', group: 'Finance' },
   { href: '/drivers', label: 'Drivers & licences', icon: '⚑', staff: true, group: 'Fleet & drivers' },
   { href: '/telematics', label: 'Telematics', icon: '◍', telematics: true, group: 'Fleet & drivers' },

@@ -1,8 +1,8 @@
-// Reads a CSV of vehicles (registration, make, model) for a bulk add. Pure functions so they can be tested without a browser.
+// Reads a CSV of vehicles (registration, make, model, and optionally value and year) for a bulk add. Pure functions so they can be tested without a browser.
 export const maxBulkRows = 500;
-export const bulkTemplate = 'Registration,Make,Model\r\nAB26CDE,Ford,Transit Custom\r\nAB26CDF,Mercedes-Benz,Sprinter\r\n';
+export const bulkTemplate = 'Registration,Make,Model,Value,Year\r\nAB26CDE,Ford,Transit Custom,32000,2026\r\nAB26CDF,Mercedes-Benz,Sprinter,38500,2025\r\n';
 
-export type BulkRow = { line: number; registration: string; make: string; model: string; error: string | null };
+export type BulkRow = { line: number; registration: string; make: string; model: string; value?: number | null; year?: number | null; error: string | null };
 export type BulkParse = { rows: BulkRow[]; fileError: string | null };
 
 // Same shapes the database accepts (private.is_valid_registration), so a row that passes here is not rejected for format later.
@@ -35,13 +35,15 @@ export function parseVehicleCsv(input: string): BulkParse {
   // Columns come from the header row when there is one; otherwise they are registration, make, model in that order.
   const first = records[0].map(norm);
   const hasHeader = first.some(h => regHeads.includes(h));
-  let reg = 0, make = 1, model = 2, start = 0;
+  let reg = 0, make = 1, model = 2, value = 3, year = 4, start = 0;
   if (hasHeader) {
     start = 1;
     reg = first.findIndex(h => regHeads.includes(h));
     make = first.findIndex(h => h === 'make' || h === 'manufacturer');
     model = first.findIndex(h => h === 'model');
     if (make < 0 && model < 0) { make = first.findIndex(h => h === 'makemodel' || h === 'vehicle' || h === 'description'); }
+    value = first.findIndex(h => ['value', 'vehiclevalue', 'declaredvalue', 'valuegbp'].includes(h));
+    year = first.findIndex(h => ['year', 'yearofmanufacture', 'yom', 'yearmade'].includes(h));
   }
   const body = records.slice(start);
   if (!body.length) return { rows: [], fileError: 'The file has a header row but no vehicles.' };
@@ -52,14 +54,20 @@ export function parseVehicleCsv(input: string): BulkParse {
     const registration = (r[reg] ?? '').toUpperCase().replace(/\s/g, '');
     const m = make >= 0 ? (r[make] ?? '').trim() : '';
     const mo = model >= 0 && model !== make ? (r[model] ?? '').trim() : '';
+    const rawValue = value >= 0 ? (r[value] ?? '').replace(/[£,\s]/g, '') : '';
+    const rawYear = year >= 0 ? (r[year] ?? '').trim() : '';
+    const v = rawValue === '' ? null : /^\d{1,8}(\.\d{1,2})?$/.test(rawValue) ? Number(rawValue) : NaN;
+    const y = rawYear === '' ? null : /^\d{4}$/.test(rawYear) ? Number(rawYear) : NaN;
     let error: string | null = null;
     if (!registration) error = 'No registration.';
     else if (!regShape.test(registration)) error = `"${registration.slice(0, 12)}" is not a valid UK registration.`;
     else if (seen.has(registration)) error = 'This registration appears earlier in the file.';
     else if (!m && !mo) error = 'Enter a make and model.';
     else if (m.length > 100 || mo.length > 100) error = 'Make or model is too long.';
+    else if (Number.isNaN(v) || (v !== null && (v <= 0 || v > 10_000_000))) error = 'Value should be an amount in pounds, such as 32000.';
+    else if (Number.isNaN(y) || (y !== null && (y < 1950 || y > new Date().getFullYear() + 1))) error = 'Year should be four digits, such as 2023.';
     if (registration) seen.add(registration);
-    return { line, registration, make: m, model: mo, error };
+    return { line, registration, make: m, model: mo, value: Number.isNaN(v) ? null : v, year: Number.isNaN(y) ? null : y, error };
   });
   return { rows, fileError: null };
 }

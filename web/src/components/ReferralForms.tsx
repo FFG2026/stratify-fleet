@@ -4,7 +4,7 @@ import { decideReferral, respondReferral, withdrawReferral } from '@/app/(app)/r
 
 const status = (r: { ok: boolean; message: string } | null) => <div role="status" aria-live="polite" className={r?.ok === false ? 'form-error' : 'form-note'}>{r?.message}</div>;
 
-export function DecideForm({ id, standardRate }: { id: string; standardRate?: number | null }) {
+export function DecideForm({ id, standardRate, outside = false }: { id: string; standardRate?: number | null; outside?: boolean }) {
   const { pending, result, onSubmit, run } = useAction(decideReferral);
   const send = (decision: string) => (e: React.MouseEvent<HTMLButtonElement>) => {
     const form = e.currentTarget.form!; const data = new FormData(form); data.set('decision', decision); run(data);
@@ -12,6 +12,8 @@ export function DecideForm({ id, standardRate }: { id: string; standardRate?: nu
   return (
     <form onSubmit={onSubmit}>
       <input type="hidden" name="referral" value={id} />
+      {outside && <input type="hidden" name="outside" value="1" />}
+      {outside && <label>Reason for authorising outside the rulebook (needed to authorise; kept in the override record, not shown to the customer)<textarea name="reason" rows={2} maxLength={2000} placeholder="e.g. Known customer, tracker fitted, agreed with the underwriter" /></label>}
       <label>Message to the customer (needed to query or decline)<textarea name="message" rows={2} maxLength={2000} placeholder="e.g. What will this vehicle be used for?" /></label>
       <label>Agreed price per day (£), only if different from the policy rate{standardRate != null ? ` (£${standardRate.toFixed(2)})` : ''}
         <input name="daily_rate" inputMode="decimal" placeholder={standardRate != null ? standardRate.toFixed(2) : 'e.g. 18.50'} />

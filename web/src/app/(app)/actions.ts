@@ -14,6 +14,7 @@ import { memberEmail, memberRole, roleLabels } from '@/lib/members';
 import { createLogin } from '@/lib/admin-auth';
 import { createLimiter, lookupVehicle, type VehicleSummary } from '@/lib/vehicle-lookup';
 import { isVehicleType } from '@/lib/referrals';
+import { isTerritory, isUse, parseVehicleValue, parseYear } from '@/lib/authority';
 import { parseVehicleCsv, makeModel, type BulkRow } from '@/lib/bulk-vehicles';
 import type { ActionResult } from '@/components/useAction';
 
@@ -34,7 +35,9 @@ const addSchema = z.object({
   starts_on: z.string(),
   make: z.string().trim().min(1, 'Enter the make.').max(100),
   model: z.string().trim().min(1, 'Enter the model.').max(100),
-  vehicle_type: z.string().refine(isVehicleType, 'Choose the vehicle type.')
+  vehicle_type: z.string().refine(isVehicleType, 'Choose the vehicle type.'),
+  vehicle_use: z.string().optional().refine(v => !v || isUse(v), 'Choose the vehicle use.'),
+  territory: z.string().optional().refine(v => !v || isTerritory(v), 'Choose where the vehicle is used.')
 });
 
 export async function addVehicle(form: FormData): Promise<ActionResult> {
@@ -45,11 +48,16 @@ export async function addVehicle(form: FormData): Promise<ActionResult> {
     const registration = normaliseRegistration(data.registration);
     parseDate(data.starts_on);
     if (data.starts_on < londonDate(new Date())) return { ok: false, message: 'Cover cannot be backdated. Choose today or a later date.' };
+    const value = parseVehicleValue(form.get('vehicle_value'));
+    if (!value.ok) return { ok: false, message: 'Enter the vehicle value in pounds, such as 32000, or leave it empty.' };
+    const year = parseYear(form.get('year'));
+    if (!year.ok) return { ok: false, message: 'Enter the year of manufacture as four digits, such as 2023, or leave it empty.' };
     const policies = await rest<{ id: string; fleet_id: string }[]>('/rest/v1/policies?select=id,fleet_id&id=eq.' + checkedId(data.policy_id));
     if (!policies.length) return { ok: false, message: 'Policy not accessible.' };
     const out = await rpc<{ status: 'added' | 'referred' }>('request_vehicle_cover', {
       p_fleet_id: policies[0].fleet_id, p_policy_id: data.policy_id, p_registration: registration,
-      p_make_model: `${data.make} ${data.model}`.trim().slice(0, 200), p_effective_at: effectiveFrom(data.starts_on), p_vehicle_type: data.vehicle_type
+      p_make_model: `${data.make} ${data.model}`.trim().slice(0, 200), p_effective_at: effectiveFrom(data.starts_on), p_vehicle_type: data.vehicle_type,
+      p_vehicle_use: data.vehicle_use || null, p_territory: data.territory || null, p_vehicle_value: value.value, p_year_of_manufacture: year.value
     });
     refresh();
     return done(out.status === 'referred'
@@ -68,7 +76,11 @@ export async function bulkVehicles(form: FormData): Promise<BulkResult> {
   if (ctx.demo) return { ok: false, message: 'The demo account is read-only.' };
   try {
     const mode = form.get('mode') === 'import' ? 'import' : 'preview';
-    const data = z.object({ policy_id: z.string().uuid('Select a policy.'), starts_on: z.string(), vehicle_type: z.string().refine(isVehicleType, 'Choose the vehicle type.') }).parse(Object.fromEntries(form));
+    const data = z.object({
+      policy_id: z.string().uuid('Select a policy.'), starts_on: z.string(), vehicle_type: z.string().refine(isVehicleType, 'Choose the vehicle type.'),
+      vehicle_use: z.string().optional().refine(v => !v || isUse(v), 'Choose the vehicle use.'),
+      territory: z.string().optional().refine(v => !v || isTerritory(v), 'Choose where the vehicles are used.')
+    }).parse(Object.fromEntries(form));
     parseDate(data.starts_on);
     if (data.starts_on < londonDate(new Date())) return { ok: false, message: 'Cover cannot be backdated. Choose today or a later date.' };
     const file = form.get('file');
@@ -91,7 +103,8 @@ export async function bulkVehicles(form: FormData): Promise<BulkResult> {
       while (next < todo.length) {
         const row = todo[next++];
         try {
-          const out = await rpc<{ status: 'added' | 'referred' }>('request_vehicle_cover', { p_fleet_id: policies[0].fleet_id, p_policy_id: data.policy_id, p_registration: row.registration, p_make_model: makeModel(row), p_effective_at: effective, p_vehicle_type: data.vehicle_type });
+          const out = await rpc<{ status: 'added' | 'referred' }>('request_vehicle_cover', { p_fleet_id: policies[0].fleet_id, p_policy_id: data.policy_id, p_registration: row.registration, p_make_model: makeModel(row), p_effective_at: effective, p_vehicle_type: data.vehicle_type,
+            p_vehicle_use: data.vehicle_use || null, p_territory: data.territory || null, p_vehicle_value: row.value ?? null, p_year_of_manufacture: row.year ?? null });
           if (out.status === 'referred') row.referred = true; else row.added = true;
         } catch (e) { row.error = messageOf(e); }
       }

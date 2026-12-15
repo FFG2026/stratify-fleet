@@ -5,12 +5,31 @@ import { addVehicle, bulkVehicles, type BulkResult, removeVehicle, lookupRegistr
 
 import { bulkTemplate } from '@/lib/bulk-vehicles';
 import { VEHICLE_TYPES } from '@/lib/referrals';
+import { TERRITORIES, VEHICLE_USES } from '@/lib/authority';
 
 const typeSelect = (label = 'Vehicle type') => (
   <label>{label}
     <select name="vehicle_type" required defaultValue="">
       <option value="">Choose the type</option>
       {VEHICLE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+    </select>
+  </label>
+);
+
+// The details an insurer's rulebook can check. Optional here: the rulebook refers the vehicle if a limit needs one that is missing.
+const useSelect = (label = 'Vehicle use') => (
+  <label>{label}
+    <select name="vehicle_use" defaultValue="">
+      <option value="">Choose the use</option>
+      {VEHICLE_USES.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
+    </select>
+  </label>
+);
+const territorySelect = (label = 'Where it is used') => (
+  <label>{label}
+    <select name="territory" defaultValue="">
+      <option value="">Choose where</option>
+      {TERRITORIES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
     </select>
   </label>
 );
@@ -32,6 +51,7 @@ export function AddVehicleForm({ policies, today, allowed }: { policies: PolicyO
       const v = r.vehicle, f = form.current!;
       (f.elements.namedItem('registration') as HTMLInputElement).value = v.registration;
       (f.elements.namedItem('make') as HTMLInputElement).value = v.make;
+      if (v.yearOfManufacture) (f.elements.namedItem('year') as HTMLInputElement).value = String(v.yearOfManufacture);
       const bits = [v.colour, v.fuelType && v.fuelType.toLowerCase(), v.yearOfManufacture].filter(Boolean).join(' · ');
       setLookupNote(`DVLA found: ${v.make}${bits ? ` (${bits})` : ''}. Now enter the model. This does not confirm the vehicle is insured.`);
     });
@@ -55,10 +75,14 @@ export function AddVehicleForm({ policies, today, allowed }: { policies: PolicyO
         <label>Make<input name="make" maxLength={100} required placeholder="e.g. Ford" /></label>
         <label>Model<input name="model" maxLength={100} required placeholder="e.g. Transit Custom" /></label>
         {typeSelect()}
+        {useSelect()}
+        {territorySelect()}
+        <label>Vehicle value (£)<input name="vehicle_value" inputMode="numeric" maxLength={12} autoComplete="off" placeholder="e.g. 32000" /></label>
+        <label>Year of manufacture<input name="year" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 2023" /></label>
       </div>
       <div className="form-note" role="status" aria-live="polite">{lookupNote}</div>
       <div className="form-note"><strong>Cover starts from the moment you press the button.</strong> Choosing today starts cover now, not at midnight. A later date starts at the beginning of that day. Cover cannot be backdated, and the exact time each vehicle was added is recorded permanently.</div>
-      <div className="form-note">If the vehicle is outside what the insurer has agreed for this policy, it is sent to them for authorisation and is <strong>not on cover until they authorise it</strong>. You will see it under Authorisations.</div>
+      <div className="form-note">The insurer may check the use, territory, value and age against what it has agreed. If the vehicle is outside that, or a detail it needs is missing, it is sent to them for authorisation and is <strong>not on cover until they authorise it</strong>. You will see it under Authorisations.</div>
       <button className="primary" disabled={!allowed || pending}>{pending ? 'Recording…' : 'Add vehicle'}</button>
       <div role="status" aria-live="polite" className="form-note">{result?.message}</div>
     </form>
@@ -84,7 +108,7 @@ export function BulkVehicleForm({ policies, today, allowed }: { policies: Policy
   const ready = result?.rows?.filter(r => !r.error && !r.added && !r.referred).length ?? 0;
   return (
     <form ref={form} onSubmit={e => { e.preventDefault(); run('preview'); }}>
-      <p className="subtext">Add a whole fleet in one go. Use a spreadsheet saved as CSV with three columns: registration, make, model. Up to 500 vehicles at a time. <button type="button" className="textbtn" onClick={template}>Download a template</button></p>
+      <p className="subtext">Add a whole fleet in one go. Use a spreadsheet saved as CSV with the columns registration, make, model, and optionally value and year. Up to 500 vehicles at a time. <button type="button" className="textbtn" onClick={template}>Download a template</button></p>
       <label>Policy
         <select name="policy_id" required defaultValue="">
           <option value="">Select a policy</option>
@@ -94,6 +118,8 @@ export function BulkVehicleForm({ policies, today, allowed }: { policies: Policy
       <div className="form-grid">
         <label>Cover starts on<input name="starts_on" type="date" min={today} defaultValue={today} required /></label>
         {typeSelect('All vehicles in this file are')}
+        {useSelect('All vehicles in this file are used for')}
+        {territorySelect('All vehicles in this file are used in')}
         <label>CSV file<input name="file" type="file" accept=".csv,text/csv" required onChange={e => { setFileName(e.target.files?.[0]?.name ?? ''); setResult(null); }} /></label>
       </div>
       <div className="form-note"><strong>Every vehicle starts from the moment you press Add</strong> (or the start of the chosen day). Cover cannot be backdated and each vehicle is recorded individually in the audit trail.</div>
