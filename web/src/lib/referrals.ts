@@ -21,6 +21,7 @@ export const isOpen = (s: string) => s === 'awaiting_authorisation' || s === 'qu
 export type Referral = {
   id: string; fleet_id: string; policy_id: string; registration: string; make_model: string | null; vehicle_type: VehicleType;
   requested_effective_at: string; request_note: string | null; status: ReferralStatus; created_at: string; updated_at: string; period_id: string | null; agreed_daily_rate?: number | string | null;
+  vehicle_use?: string | null; territory?: string | null; declared_value?: number | string | null; year_of_manufacture?: number | null; breaches?: unknown;
 };
 export type ReferralMessage = { id: string; referral_id: string; side: 'fleet' | 'insurer'; body: string; created_at: string };
 

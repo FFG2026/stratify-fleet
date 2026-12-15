@@ -5,8 +5,11 @@ import { londonDateTime } from '@/lib/dates';
 import { PageHeader, Notice, Badge } from '@/components/ui';
 import { DecideForm, RespondForm, WithdrawForm } from '@/components/ReferralForms';
 import { isOpen, statusLabel, typeLabel, monthlyFromDaily, type Referral, type ReferralMessage } from '@/lib/referrals';
+import { asBreaches, customerReasons, territoryLabel, useLabel } from '@/lib/authority';
 
-const cols = 'id,fleet_id,policy_id,registration,make_model,vehicle_type,requested_effective_at,request_note,status,created_at,updated_at,period_id,agreed_daily_rate';
+const cols = 'id,fleet_id,policy_id,registration,make_model,vehicle_type,requested_effective_at,request_note,status,created_at,updated_at,period_id,agreed_daily_rate,vehicle_use,territory,declared_value,year_of_manufacture,breaches';
+type Decision = { id: string; referral_id: string; decision: string; is_override: boolean; reason: string | null; decided_at: string };
+const decisionLabel: Record<string, string> = { approve: 'Authorised', query: 'Queried', decline: 'Declined' };
 
 export default async function Referrals() {
   const ctx = await getContext();
@@ -21,6 +24,9 @@ export default async function Referrals() {
     rows = await rest<Referral[]>('/rest/v1/cover_referrals' + `?select=${cols}&order=updated_at.desc&limit=100`);
     if (rows.length) messages = await rest<ReferralMessage[]>('/rest/v1/cover_referral_messages?select=id,referral_id,side,body,created_at&referral_id=in.(' + rows.map(r => r.id).join(',') + ')&order=created_at.asc&limit=1000');
   } catch (e) { error = e instanceof Error ? e.message : 'Unable to load authorisations.'; }
+  // Decision history (who decided, overrides and reasons) is insurer-side only; the database hides it from customers.
+  let decisions: Decision[] = [];
+  if (insurerSide && rows.length) decisions = await rest<Decision[]>('/rest/v1/authority_decisions?select=id,referral_id,decision,is_override,reason,decided_at&referral_id=in.(' + rows.map(r => r.id).join(',') + ')&order=decided_at.asc&limit=1000').catch(() => []);
   // The policy's normal daily rate, shown to the insurer next to the price box. Customers without rate access simply get no hint.
   const standard: Record<string, number> = {};
   if (insurerSide && canDecide && rows.some(r => isOpen(r.status))) {
@@ -40,14 +46,23 @@ export default async function Referrals() {
       </div>
       <div className="panel-body">
         <p className="subtext">{orgName(ctx, r.fleet_id)} · policy {policyRef(r.policy_id)} · {typeLabel(r.vehicle_type)} · requested {londonDateTime(r.created_at)}</p>
+        {(r.vehicle_use || r.territory || r.declared_value != null || r.year_of_manufacture) && (
+          <p className="subtext">{[r.vehicle_use && useLabel(r.vehicle_use), r.territory && territoryLabel(r.territory), r.declared_value != null && `value £${Number(r.declared_value).toLocaleString('en-GB')}`, r.year_of_manufacture && `built ${r.year_of_manufacture}`].filter(Boolean).join(' · ')}</p>
+        )}
         {r.request_note && <p>{r.request_note}</p>}
+        {asBreaches(r.breaches).length > 0 && (insurerSide
+          ? <div className="notice"><strong>Outside the rulebook:</strong><ul style={{ margin: '4px 0 0', paddingLeft: '1.1em' }}>{asBreaches(r.breaches).map(b => <li key={b.code}>{b.detail}</li>)}</ul></div>
+          : <p className="subtext">Referred because of: {customerReasons(asBreaches(r.breaches)).join(', ')}.</p>)}
+        {insurerSide && decisions.filter(d => d.referral_id === r.id).map(d => (
+          <div className="event" key={d.id}><strong>{decisionLabel[d.decision] ?? d.decision}</strong>{d.is_override && <> <Badge warn>Override</Badge></>} · {londonDateTime(d.decided_at)}{d.is_override && d.reason && <p>Reason: {d.reason}</p>}</div>
+        ))}
         {r.status === 'approved' && r.agreed_daily_rate != null && (
           <p><strong>Agreed price:</strong> £{Number(r.agreed_daily_rate).toFixed(2)} per day (about £{monthlyFromDaily(Number(r.agreed_daily_rate)).toFixed(2)} a month), instead of the policy rate.</p>
         )}
         {messages.filter(m => m.referral_id === r.id).map(m => (
           <div className="event" key={m.id}><strong>{m.side === 'insurer' ? 'Insurer' : 'Customer'}</strong> · {londonDateTime(m.created_at)}<p>{m.body}</p></div>
         ))}
-        {insurerSide && canDecide && isOpen(r.status) && <DecideForm id={r.id} standardRate={standard[r.policy_id] ?? null} />}
+        {insurerSide && canDecide && isOpen(r.status) && <DecideForm id={r.id} standardRate={standard[r.policy_id] ?? null} outside={asBreaches(r.breaches).length > 0} />}
         {!insurerSide && r.status === 'queried' && <RespondForm id={r.id} />}
         {!insurerSide && isOpen(r.status) && <WithdrawForm id={r.id} />}
         {r.status === 'awaiting_authorisation' && !insurerSide && <p className="subtext">With the insurer. The vehicle is not on cover until they authorise it.</p>}

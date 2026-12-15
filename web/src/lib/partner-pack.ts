@@ -31,7 +31,8 @@ export const areas: Area[] = [
     summary: 'Daily-rate pricing set per policy, with the insurer in control of what goes on cover.',
     items: [
       { name: 'Rates and policy terms', detail: 'Daily rate per policy, IPT at 12% on top, commission, addition and removal fees, 28-day minimum cover. History is kept.', status: 'built', href: '/rates' },
-      { name: 'Authorisations', detail: 'Vehicles outside the agreed criteria wait for the insurer to approve, query or decline. Cover starts at approval.', status: 'built', href: '/referrals' },
+      { name: 'Delegated authority rulebook', detail: 'Each insurer sets permitted vehicle types, uses and territory, vehicle value and age, fleet size, fleet value and premium, and driver age and points. Anything outside is referred automatically before cover starts. Named people authorise up to their own value limit.', status: 'built', href: '/authority' },
+      { name: 'Authorisations and overrides', detail: 'Referred vehicles wait for the insurer to approve, query or decline, with the rules broken shown. Authorising outside the rulebook needs a reason, and who decided, why and when is kept in a record that cannot be edited.', status: 'built', href: '/referrals' },
       { name: 'Quote and bind for a new fleet', detail: 'Proposal form, vehicle schedule, claims experience, underwriting questions, quote, and bind to a live policy.', status: 'todo' },
       { name: 'Rating engine', detail: 'Price by vehicle type, use, area and driver, within the underwriting limits the insurer delegates.', status: 'todo' },
       { name: 'Book and loss MI', detail: 'Vehicles on cover, earned premium, claims per vehicle-year, late cover, licence checks overdue.', status: 'built', href: '/insurer' }
@@ -106,7 +107,7 @@ export const gaps: Gap[] = [
   { name: 'Taking payment', why: 'Direct debit or card collection against the monthly reconciliation, with credit control.', when: 'Before the first policy' },
   { name: 'Production environment', why: 'Separate production database, backups, private repository, penetration test.', when: 'Before the first policy' },
   { name: 'Rating engine', why: 'Price by vehicle, use, area and driver, inside delegated limits.', when: 'Before scaling' },
-  { name: 'Delegated authority view for the insurer', why: 'Limits, referrals, bordereau sign-off and audit file in one place.', when: 'Before scaling' },
+  { name: 'Bordereau sign-off and audit file', why: 'Monthly sign-off with a locked copy of each submitted bordereau, and one audit file for the insurer. The authority rulebook and override record are built.', when: 'Before scaling' },
   { name: 'Broker and introducer logins', why: 'Brokers place and service fleets, with their commission.', when: 'Before scaling' },
   { name: 'Complaints log', why: 'Record and track complaints and outcomes. Small businesses can take complaints to the Financial Ombudsman.', when: 'Before scaling' },
   { name: 'KYC and sanctions checks', why: 'Check each new customer before cover starts.', when: 'Before scaling' },
