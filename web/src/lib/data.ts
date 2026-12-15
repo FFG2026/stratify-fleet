@@ -68,7 +68,7 @@ export const isDriverOnly = (ctx: Context) => !ctx.demo && rolesOf(ctx).length >
 export const canManageTpas = (ctx: Context) => !ctx.demo && rolesOf(ctx).some(r => ['platform_super_admin', 'insurer_admin'].includes(r));
 export const isTpaOnly = (ctx: Context) => !ctx.demo && !rolesOf(ctx).length && !!ctx.tpas?.length;
 export const isRepairerOnly = (ctx: Context) => !ctx.demo && !rolesOf(ctx).length && !ctx.tpas?.length && !!ctx.repairers?.length;
-export const homeFor = (ctx: Context) => (isRepairerOnly(ctx) ? '/repairs' : isTpaOnly(ctx) ? '/claims' : isDriverOnly(ctx) ? '/driver' : isPlatform(ctx) ? '/overview' : isInsurerSide(ctx) ? '/insurer' : '/customer');
+export const homeFor = (ctx: Context) => (isRepairerOnly(ctx) ? '/repairs' : isTpaOnly(ctx) ? '/claims' : isDriverOnly(ctx) ? '/driver' : isPlatform(ctx) ? '/overview' : isInsurerSide(ctx) ? '/control-centre' : '/customer');
 
 // ---- fleet register and removal list
 export async function getFleetPage(params: Params): Promise<Page<Period>> {
