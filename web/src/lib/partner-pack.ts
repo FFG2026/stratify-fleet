@@ -55,7 +55,7 @@ export const areas: Area[] = [
     items: [
       { name: 'Monthly reconciliation', detail: 'Every vehicle-day calculated from cover periods, net, IPT and gross, CSV and print.', status: 'built', href: '/reconciliation' },
       { name: 'Premium bordereau', detail: 'Per-vehicle movements, commission, fees and net to insurer, with CSV export.', status: 'built', href: '/bordereau' },
-      { name: 'Claims bordereau', detail: 'Standard and Lloyd\u2019s-style CSV, cause of loss and liability coding, recoveries, salvage and excess, plus a burn rate CSV. Built, waiting to go live.', status: 'progress' },
+      { name: 'Claims bordereau', detail: 'Standard and Lloyd\u2019s-style CSV, cause of loss and liability coding, recoveries, salvage and excess, plus a burn rate CSV.', status: 'built', href: '/claims-bordereau' },
       { name: 'Burn rate', detail: 'Claims paid and reserved against earned premium, per insurer and policy.', status: 'built', href: '/burn-rate' },
       { name: 'Taking payment', detail: 'Direct debit or card collection, credit control, cancellation for non-payment.', status: 'todo' }
     ]
@@ -104,7 +104,6 @@ export const gaps: Gap[] = [
   { name: 'Live MID submission', why: 'Or an agreed file the insurer sends, until a direct connection is set up.', when: 'Before the first policy' },
   { name: 'Quote and bind', why: 'Proposal form, vehicle schedule, claims experience, underwriting questions, quote and bind.', when: 'Before the first policy' },
   { name: 'Taking payment', why: 'Direct debit or card collection against the monthly reconciliation, with credit control.', when: 'Before the first policy' },
-  { name: 'Claims bordereau', why: 'Built, waiting to go live (needs its database change applied first).', when: 'Before the first policy' },
   { name: 'Production environment', why: 'Separate production database, backups, private repository, penetration test.', when: 'Before the first policy' },
   { name: 'Rating engine', why: 'Price by vehicle, use, area and driver, inside delegated limits.', when: 'Before scaling' },
   { name: 'Delegated authority view for the insurer', why: 'Limits, referrals, bordereau sign-off and audit file in one place.', when: 'Before scaling' },
