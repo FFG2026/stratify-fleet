@@ -3,7 +3,7 @@ import { insuredDays, monthBounds, normaliseRegistration, londonMidnight, london
 import { fleetQuery, historyQuery } from '@/lib/queries';
 import { checkedId } from '@/lib/ids';
 import { memberEmail, memberRole } from '@/lib/members';
-import { lookupVehicle, tidyMake, createLimiter, lookupConfigured } from '@/lib/vehicle-lookup';
+import { lookupVehicle, tidyMake, createLimiter, lookupConfigured, typeFromApproval, tidyColour } from '@/lib/vehicle-lookup';
 import { contentSecurityPolicy } from '@/middleware';
 
 describe('dates', () => {
@@ -77,12 +77,26 @@ describe('vehicle lookup', () => {
   it('tidies makes', () => {
     expect(tidyMake('FORD')).toBe('Ford'); expect(tidyMake('MERCEDES-BENZ')).toBe('Mercedes-Benz'); expect(tidyMake('BMW')).toBe('BMW');
   });
+  it('suggests the vehicle type from the DVLA type approval code', async () => {
+    expect(typeFromApproval('M1')).toBe('car');
+    expect(typeFromApproval('n1')).toBe('van_3_5t');
+    expect(typeFromApproval('N2')).toBe('hgv'); expect(typeFromApproval('N3')).toBe('hgv');
+    expect(typeFromApproval('M2')).toBe('minibus'); expect(typeFromApproval('M3')).toBe('minibus');
+    expect(typeFromApproval('L3e')).toBeNull(); expect(typeFromApproval('M10')).toBeNull();
+    expect(typeFromApproval(undefined)).toBeNull(); expect(typeFromApproval('')).toBeNull();
+    const r = await lookupVehicle('AB12CDE', { env, fetchImpl: respond(200, { ...ok, typeApproval: 'N1' }) });
+    expect(r.typeApproval).toBe('N1'); expect(r.suggestedType).toBe('van_3_5t');
+    const none = await lookupVehicle('AB12CDE', { env, fetchImpl: respond(200, ok) });
+    expect(none.suggestedType).toBeNull();
+  });
   it('sends the key in a header and returns a trimmed summary', async () => {
     const r = await lookupVehicle('ab12 cde', { env, fetchImpl: respond(200, ok) });
     const sent = (respond as unknown as { last: RequestInit }).last;
     expect((sent.headers as Record<string, string>)['x-api-key']).toBe('secret-test-key');
     expect(JSON.parse(String(sent.body))).toEqual({ registrationNumber: 'AB12CDE' });
     expect(r.make).toBe('Ford');
+    expect(r.colour).toBe('White');
+    expect(tidyColour('DARK GREY')).toBe('Dark grey'); expect(tidyColour('')).toBe('');
     expect('dateOfLastV5CIssued' in r).toBe(false);
     expect(JSON.stringify(r)).not.toContain('secret');
   });

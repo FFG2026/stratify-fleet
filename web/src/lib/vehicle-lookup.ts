@@ -1,7 +1,8 @@
 // Registration lookup against the DVLA Vehicle Enquiry Service (VES).
 // Server-side only: the API key (DVLA_VES_API_KEY) must never reach the browser.
 //
-// VES returns the MAKE but NOT the model, so the portal pre-fills Make and the person still types the Model.
+// VES returns the MAKE but NOT the model, so the portal pre-fills Make (and the vehicle type, from the type
+// approval code) and the person still types the Model.
 // The result is a convenience for the form, never proof of insurance or of ownership. Nothing here is stored.
 import { normaliseRegistration } from './dates';
 
@@ -25,17 +26,38 @@ export function tidyMake(value: unknown): string {
   }).join('');
 }
 
+// DVLA's type approval category tells us the broad kind of vehicle, never the model.
+// M1 car; M2/M3 bus or minibus; N1 light goods (vans and most pickups, up to 3.5t); N2/N3 goods over 3.5t.
+// Anything else (motorcycles, tractors, trailers) or a missing code gives no suggestion, so the person chooses.
+export type SuggestedType = 'car' | 'van_3_5t' | 'hgv' | 'minibus';
+export function typeFromApproval(value: unknown): SuggestedType | null {
+  const code = String(value ?? '').trim().toUpperCase().match(/^(M1|M2|M3|N1|N2|N3)(?![0-9])/)?.[1];
+  if (code === 'M1') return 'car';
+  if (code === 'N1') return 'van_3_5t';
+  if (code === 'N2' || code === 'N3') return 'hgv';
+  if (code === 'M2' || code === 'M3') return 'minibus';
+  return null;
+}
+
+// DVLA gives colours in capitals ("WHITE", "DARK GREY"); show them in sentence case.
+export function tidyColour(value: unknown): string {
+  const colour = String(value ?? '').trim().slice(0, 40).toLowerCase();
+  return colour ? colour[0].toUpperCase() + colour.slice(1) : '';
+}
+
 // Plain-language summary only; unknown fields from DVLA are dropped on purpose.
 export function summariseVehicle(data: Record<string, unknown>, registration: string) {
   const text = (value: unknown) => (typeof value === 'string' && value.length <= 60 ? value : null);
   return {
     registration,
     make: tidyMake(data.make),
-    colour: text(data.colour),
+    colour: text(data.colour) && tidyColour(data.colour),
     fuelType: text(data.fuelType),
     yearOfManufacture: typeof data.yearOfManufacture === 'number' && Number.isInteger(data.yearOfManufacture) ? data.yearOfManufacture : null,
     taxStatus: text(data.taxStatus),
     motStatus: text(data.motStatus),
+    typeApproval: typeof data.typeApproval === 'string' && /^[A-Za-z0-9]{1,6}$/.test(data.typeApproval.trim()) ? data.typeApproval.trim().toUpperCase() : null,
+    suggestedType: typeFromApproval(data.typeApproval),
     motExpiryDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.motExpiryDate ?? '')) ? String(data.motExpiryDate) : null,
     source: 'DVLA Vehicle Enquiry Service',
     note: 'DVLA gives the make only. Enter the model yourself.'

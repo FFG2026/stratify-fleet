@@ -4,7 +4,7 @@ import { useAction } from './useAction';
 import { addVehicle, bulkVehicles, type BulkResult, removeVehicle, lookupRegistration, findOpenCover, type OpenCover } from '@/app/(app)/actions';
 
 import { bulkTemplate } from '@/lib/bulk-vehicles';
-import { VEHICLE_TYPES } from '@/lib/referrals';
+import { VEHICLE_TYPES, typeLabel } from '@/lib/referrals';
 import { TERRITORIES, VEHICLE_USES } from '@/lib/authority';
 
 const typeSelect = (label = 'Vehicle type') => (
@@ -52,8 +52,11 @@ export function AddVehicleForm({ policies, today, allowed }: { policies: PolicyO
       (f.elements.namedItem('registration') as HTMLInputElement).value = v.registration;
       (f.elements.namedItem('make') as HTMLInputElement).value = v.make;
       if (v.yearOfManufacture) (f.elements.namedItem('year') as HTMLInputElement).value = String(v.yearOfManufacture);
+      if (v.colour) (f.elements.namedItem('colour') as HTMLInputElement).value = v.colour;
+      if (v.suggestedType) (f.elements.namedItem('vehicle_type') as HTMLSelectElement).value = v.suggestedType;
       const bits = [v.colour, v.fuelType && v.fuelType.toLowerCase(), v.yearOfManufacture].filter(Boolean).join(' · ');
-      setLookupNote(`DVLA found: ${v.make}${bits ? ` (${bits})` : ''}. Now enter the model. This does not confirm the vehicle is insured.`);
+      const typeBit = v.suggestedType ? ` Vehicle type set to ${typeLabel(v.suggestedType)}${v.suggestedType === 'van_3_5t' ? ' (change it to Pickup if it is one)' : ''}.` : '';
+      setLookupNote(`DVLA found: ${v.make}${bits ? ` (${bits})` : ''}.${typeBit} Now enter the model. This does not confirm the vehicle is insured.`);
     });
   };
   return (
@@ -74,6 +77,7 @@ export function AddVehicleForm({ policies, today, allowed }: { policies: PolicyO
         <label>Cover starts on<input name="starts_on" type="date" min={today} defaultValue={today} required /></label>
         <label>Make<input name="make" maxLength={100} required placeholder="e.g. Ford" /></label>
         <label>Model<input name="model" maxLength={100} required placeholder="e.g. Transit Custom" /></label>
+        <label>Colour<input name="colour" maxLength={40} autoComplete="off" placeholder="e.g. White" /></label>
         {typeSelect()}
         {useSelect()}
         {territorySelect()}
