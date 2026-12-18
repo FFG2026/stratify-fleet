@@ -37,7 +37,8 @@ const addSchema = z.object({
   model: z.string().trim().min(1, 'Enter the model.').max(100),
   vehicle_type: z.string().refine(isVehicleType, 'Choose the vehicle type.'),
   vehicle_use: z.string().optional().refine(v => !v || isUse(v), 'Choose the vehicle use.'),
-  territory: z.string().optional().refine(v => !v || isTerritory(v), 'Choose where the vehicle is used.')
+  territory: z.string().optional().refine(v => !v || isTerritory(v), 'Choose where the vehicle is used.'),
+  colour: z.string().trim().max(40, 'Keep the colour under 40 characters.').optional()
 });
 
 export async function addVehicle(form: FormData): Promise<ActionResult> {
@@ -59,10 +60,16 @@ export async function addVehicle(form: FormData): Promise<ActionResult> {
       p_make_model: `${data.make} ${data.model}`.trim().slice(0, 200), p_effective_at: effectiveFrom(data.starts_on), p_vehicle_type: data.vehicle_type,
       p_vehicle_use: data.vehicle_use || null, p_territory: data.territory || null, p_vehicle_value: value.value, p_year_of_manufacture: year.value
     });
+    // Colour is a nice-to-have: if saving it fails, the vehicle is still added and the person is told.
+    let colourNote = '';
+    if (data.colour) {
+      try { await rpc('save_vehicle_colour', { p_fleet_id: policies[0].fleet_id, p_registration: registration, p_colour: data.colour }); }
+      catch { colourNote = ' The colour could not be saved this time.'; }
+    }
     refresh();
-    return done(out.status === 'referred'
+    return done((out.status === 'referred'
       ? 'Sent to the insurer for authorisation. The vehicle is not on cover until it is authorised. Follow it under Authorisations.'
-      : 'Coverage change recorded and added to the audit trail.');
+      : 'Coverage change recorded and added to the audit trail.') + colourNote);
   } catch (error) { return fail(error); }
 }
 
