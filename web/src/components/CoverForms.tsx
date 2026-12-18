@@ -52,12 +52,17 @@ export function AddVehicleForm({ policies, today, allowed }: { policies: PolicyO
       const r = await lookupRegistration(reg);
       if (!r.ok) { setLookupNote(r.message); return; }
       const v = r.vehicle, f = form.current!;
-      (f.elements.namedItem('registration') as HTMLInputElement).value = v.registration;
-      (f.elements.namedItem('make') as HTMLInputElement).value = v.make;
+      // A lookup means a different vehicle, so everything about the last one is replaced or cleared, including what was typed by hand.
+      // Vehicle use and where it is used are left alone: they usually stay the same across a fleet.
+      const put = (name: string, value: string) => { (f.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement).value = value; };
+      put('registration', v.registration);
+      put('make', v.make);
       setMake(v.make);
-      if (v.yearOfManufacture) (f.elements.namedItem('year') as HTMLInputElement).value = String(v.yearOfManufacture);
-      if (v.colour) (f.elements.namedItem('colour') as HTMLInputElement).value = v.colour;
-      if (v.suggestedType) (f.elements.namedItem('vehicle_type') as HTMLSelectElement).value = v.suggestedType;
+      put('model', '');
+      put('year', v.yearOfManufacture ? String(v.yearOfManufacture) : '');
+      put('colour', v.colour ?? '');
+      put('vehicle_type', v.suggestedType ?? '');
+      put('vehicle_value', '');
       const bits = [v.colour, v.fuelType && v.fuelType.toLowerCase(), v.yearOfManufacture].filter(Boolean).join(' · ');
       const typeBit = v.suggestedType ? ` Vehicle type set to ${typeLabel(v.suggestedType)}${v.suggestedType === 'van_3_5t' ? ' (change it to Pickup if it is one)' : ''}.` : '';
       setLookupNote(`DVLA found: ${v.make}${bits ? ` (${bits})` : ''}.${typeBit} ${modelsForMake(v.make).length ? 'Now choose the model from the list, or type it.' : 'Now enter the model.'} This does not confirm the vehicle is insured.`);
